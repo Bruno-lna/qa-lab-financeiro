@@ -1,0 +1,53 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      # Cada etapa só roda quando o projeto daquela pasta existir.
+      - name: "Projeto 3: ParaBank (Playwright E2E)"
+        if: hashFiles('03-parabank-playwright/package.json') != ''
+        working-directory: 03-parabank-playwright
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: "Projeto 4: API ServeRest (Playwright)"
+        if: hashFiles('04-api-serverest/package.json') != ''
+        working-directory: 04-api-serverest
+        run: |
+          npm ci
+          npx playwright test
+
+      - uses: actions/setup-java@v4
+        if: hashFiles('05-java-restassured/pom.xml') != ''
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: "Projeto 5: Java RestAssured"
+        if: hashFiles('05-java-restassured/pom.xml') != ''
+        working-directory: 05-java-restassured
+        run: mvn -B test
+
+      - name: Publicar relatórios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorios
+          path: |
+            **/playwright-report/
+            **/target/surefire-reports/
+          if-no-files-found: ignore
